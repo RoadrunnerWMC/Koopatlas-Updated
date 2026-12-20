@@ -4,7 +4,7 @@ import re
 def editableColourStr(array):
     return '#%02X%02X%02X (%d)' % tuple(array)
 
-NICE_STR_RE = re.compile('^#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})\s*(?:\((\d+)\))?$')
+NICE_STR_RE = re.compile(r'^#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})\s*(?:\((\d+)\))?$')
 def colourFromNiceStr(thing):
     match = NICE_STR_RE.match(thing)
     try:
@@ -59,7 +59,7 @@ class KPWorldTableModel(QtCore.QAbstractTableModel):
                 if col == 0:
                     return entry.name
                 elif col == 1:
-                    return entry.worldID
+                    return int(entry.worldID, 16)
                 elif col == 2:
                     return entry.musicTrackID
                 elif col == 3 or col == 4:
