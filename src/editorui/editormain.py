@@ -372,8 +372,11 @@ class KPMapScene(QtWidgets.QGraphicsScene):
 
 
 class KPEditorWidget(QtWidgets.QGraphicsView):
+    PositionHover = QtCore.pyqtSignal(int, int)
+
     def __init__(self, scene, parent=None):
         QtWidgets.QGraphicsView.__init__(self, scene, parent)
+        self.setMouseTracking(True)
 
         self.setRenderHints(QtGui.QPainter.Antialiasing)
         self.setViewportUpdateMode(self.FullViewportUpdate)
@@ -389,6 +392,7 @@ class KPEditorWidget(QtWidgets.QGraphicsView):
         self.setVerticalScrollBar(self.yScrollBar)
 
         self.assignNewScene(scene)
+        self.PositionHover.connect(self.updateStatusBarPos)
 
     def drawForeground(self, painter, rect):
 
@@ -784,8 +788,19 @@ class KPEditorWidget(QtWidgets.QGraphicsView):
         else:
             QtWidgets.QGraphicsView.mousePressEvent(self, event)
 
+    def updateStatusBarPos(self, x, y):
+        KP.mainWindow.posLabel.setText('Position - ({0}, {1})'.format(x, y))
 
     def mouseMoveEvent(self, event):
+        pos = self.mapToScene(event.pos())
+        if pos.x() < 0:
+            pos.setX(0)
+
+        if pos.y() < 0:
+            pos.setY(0)
+
+        self.PositionHover.emit(int(pos.x()), int(pos.y()))
+
         if event.buttons() == Qt.RightButton and self.painting:
             self._movedWhilePainting(event)
             event.accept()

@@ -1103,6 +1103,9 @@ class KPMainWindow(QtWidgets.QMainWindow):
         self.setupDocks()
         self.setupMenuBar()
 
+        self.posLabel = QtWidgets.QLabel()
+        self.statusBar().addWidget(self.posLabel)
+
         self.refreshMapState()
 
         settings = KP.app.settings
