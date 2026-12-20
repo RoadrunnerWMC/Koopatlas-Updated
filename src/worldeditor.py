@@ -191,6 +191,10 @@ class KPWorldEditor(QtWidgets.QWidget):
         self.addButton.clicked.connect(self.model.addEntryToEnd)
         self.removeButton.clicked.connect(self.removeCurrentEntry)
 
+        settings = KP.app.settings
+        if settings.contains('WorldEditorGeometry'):
+            self.restoreGeometry(settings.value('WorldEditorGeometry'))
+
     def removeCurrentEntry(self):
         what = self.dataView.selectionModel().currentIndex()
         if what.isValid():
@@ -198,3 +202,6 @@ class KPWorldEditor(QtWidgets.QWidget):
             key = self.model.worlds[what].uniqueKey
             self.model.removeRows(what, 1, QtCore.QModelIndex())
 
+    def closeEvent(self, event):
+        settings = KP.app.settings
+        settings.setValue('WorldEditorGeometry', self.saveGeometry())
