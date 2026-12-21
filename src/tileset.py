@@ -187,7 +187,7 @@ class KPGroupModel(QtCore.QAbstractListModel):
 
 
     def rowCount(self, parent=None):
-        return self.container.objectCount()
+        return self.container.objectCount() + 1
 
 
     def groupItem(self):
@@ -227,7 +227,7 @@ class KPGroupModel(QtCore.QAbstractListModel):
         n = index.row()
 
         if n < 0: return None
-        if n >= self.container.objectCount(): return None
+        if n >= self.container.objectCount() + 1: return None
 
         item, depth = self.container.getItem(n)
 
