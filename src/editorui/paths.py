@@ -279,7 +279,7 @@ class KPEditorNode(KPEditorItem):
             self.transition.setCurrentIndex(0)
 
         elif state == PATH_NODE_STATE_TRANSITION:
-            node.worldDefID = 0
+            node.worldDefID = 1
 
 
         self._updateBoundingRect(state)
