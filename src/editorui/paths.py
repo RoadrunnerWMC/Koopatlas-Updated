@@ -186,7 +186,7 @@ class KPEditorNode(KPEditorItem):
 
 
         self.foreignID = self.LevelSlotSpinner()
-        self.foreignID.setRange(0,255)
+        self.foreignID.setRange(1,255)
         self.foreignIDProxy = self.HiddenProxy(self.foreignID)
         self.foreignID.valueChanged.connect(self.foreignIDChange)
 
@@ -262,7 +262,7 @@ class KPEditorNode(KPEditorItem):
         elif state == PATH_NODE_STATE_EXIT:
             node.transition = 0
             node.mapChange = '/Maps/*.kpbin'
-            node.foreignID = 0
+            node.foreignID = 1
 
             usedIDs = []
             for nodesPicker in KP.map.pathLayer.nodes:
