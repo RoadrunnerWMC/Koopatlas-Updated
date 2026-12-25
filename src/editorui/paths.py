@@ -100,7 +100,7 @@ class KPEditorNode(KPEditorItem):
             QtWidgets.QComboBox.__init__(self)
 
             self.addItems(['Fade Out', 'Circle Wipe', 'Bowser Wipe', 'Goo Wipe Down',
-                           'Mario Wipe', 'Circle Wipe Slow', 'Glitchgasm'])
+                           'Mario Wipe', 'Circle Wipe Slow'])
 
             palette = self.palette()
             palette.setColor(QtGui.QPalette.ButtonText, Qt.black)
@@ -211,6 +211,11 @@ class KPEditorNode(KPEditorItem):
 
         if node.worldDefID is not None:
             self.worldDefID.setValue(node.worldDefID)
+
+        # Koopatlas previously allowed for a value of 6, named "Glitchgasm"
+        # However this type doesn't exist
+        if node.transition > 5:
+            node.transition = 0
 
         self.transition.setCurrentIndex(node.transition)
 
