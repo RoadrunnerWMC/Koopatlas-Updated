@@ -50,6 +50,8 @@ class KPPathNodeList(QtWidgets.QWidget):
                         return KP.icon('BlackLevel')
                     elif node.mapChange is not None:
                         return KP.icon('Exit')
+                    elif node.worldDefID is not None:
+                        return KP.icon('WorldChange')
                     elif len(node.exits) != 2:
                         return KP.icon('Stop')
                     else:
@@ -66,6 +68,8 @@ class KPPathNodeList(QtWidgets.QWidget):
                         return "Level: {0}".format(node.level)
                     elif node.mapChange is not None:
                         return "Exit: World {0}, entrance {1}".format(node.mapID, node.foreignID)
+                    elif node.worldDefID is not None:
+                        return "World Change: World {0}".format(node.worldDefID)
                     elif len(node.exits) == 3:
                         return "Node: 3-way Junction"
                     elif len(node.exits) == 4:
