@@ -225,9 +225,12 @@ class KPUnlockSpecDialog(QtWidgets.QDialog):
                 <li>01-01 secret - <i>secret exits</i></li>
                 <li>(01-01 secret) and (01-02) - <i>combine two criteria</i></li>
                 <li>((01-01 secret) or (01-02)) and (01-04) - <i>nested criteria</i></li>
+                <li>total star coins > 353 - <i>star coins (supports &lt;, ==, and != operators as well)</i></li>
+                <li>unspent star coins == 0 - <i>unspent star coins</i></li>
             </ul>
             Each criterion used on the sides of AND and OR must be surrounded by parentheses.
-            You may use more than one, for example: <i>(01-01) or (02-02) or (03-03)</i><br>
+            You may use more than one, for example: <i>(01-01) or (02-02) or (03-03)</i><br><br>
+            Star Coin checks (especially unspent) should be used with caution as certain operations can make paths impossible to unlock.<br>
             <br>
             To leave this {0} permanently unlocked, leave the box blank.
             """.format(forWhat, unlockAdjective)
