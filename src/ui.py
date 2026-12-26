@@ -1720,6 +1720,11 @@ class KPMainWindow(QtWidgets.QMainWindow):
         settings = KP.app.settings
         import mapfile
 
+        result = QtWidgets.QMessageBox.warning(None, 'Clear Animation Presets', "Once you clear your presets, they <b>cannot</b> be recovered.<br><br>Are you sure you want to do this?",
+                                               QtWidgets.QMessageBox.Ok, QtWidgets.QMessageBox.Cancel)
+        if result != QtWidgets.QMessageBox.StandardButton.Ok:
+            return
+
         settings.setValue('AnimationPresets', mapfile.dump([]))
         settings.setValue('AnimationPresetData', mapfile.dump([]))
 
