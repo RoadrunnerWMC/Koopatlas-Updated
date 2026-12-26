@@ -2,6 +2,7 @@ from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QWidget
 
 from common import *
+from unlock import KPUnlockSpecDialog
 
 PathAnimationList = [
     'Walk', 'WalkSand', 'WalkSnow', 'WalkWater',
@@ -34,6 +35,11 @@ class PathEditorWidget(QtWidgets.QWidget):
         super().__init__()
         self.path = None
 
+        self.unlockButton = QtWidgets.QPushButton()
+        self.unlockButton.setText('Edit Unlock Conditions')
+        self.unlockButton.setIcon(KP.icon('SecretKey'))
+        self.unlockButton.clicked.connect(self.showUnlock)
+
         self.speed = QtWidgets.QDoubleSpinBox()
         self.speed.setMinimum(0.0)
         self.speed.setMaximum(256.0)
@@ -52,7 +58,7 @@ class PathEditorWidget(QtWidgets.QWidget):
         self.animButtonGroup = QtWidgets.QButtonGroup()
 
         i = 0
-        j = 1
+        j = 2
         id = 0
         for anim, name, note in zip(PathAnimationList, PathAnimationNamesList, PathAnimationNotesList):
             newButton = QtWidgets.QPushButton(QtGui.QIcon("Resources/Anm/" + anim), "")
@@ -84,6 +90,7 @@ class PathEditorWidget(QtWidgets.QWidget):
             self.animButtonGroup.buttonReleased[int].connect(self.setPathAnim)
 
         layout.addLayout(headerLayout, 0, 0, 1, 4)
+        layout.addWidget(self.unlockButton, 1, 0, 1, 4)
         self.setLayout(layout)
 
     def setPath(self, path):
@@ -99,3 +106,13 @@ class PathEditorWidget(QtWidgets.QWidget):
     def setPathAnim(self, buttonID):
         self.path.animation = buttonID
         self.path.qtItem.update()
+
+    def showUnlock(self):
+        dlg = KPUnlockSpecDialog('path', 'unlocked')
+
+        if hasattr(self.path, 'unlockSpec'):
+            dlg.setSpec(self.path.unlockSpec)
+
+        result = dlg.exec_()
+        if result == QtWidgets.QDialog.Accepted:
+            self.path.unlockSpec = dlg.spec
