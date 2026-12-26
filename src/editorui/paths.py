@@ -2,139 +2,15 @@ from common import *
 from .editorcommon import *
 import weakref
 
-PathAnimationList = [
-    'Walk', 'WalkSand', 'WalkSnow', 'WalkWater',
-    'Jump', 'JumpSand', 'JumpSnow', 'LaunchStarRight',
-    'Ladder', 'LadderLeft', 'LadderRight', 'Fall',
-    'Swim', 'Run', 'Pipe', 'Door',
-    'Land', 'EnterCaveUp', 'LaunchStarLeft', 'Invisible']
-PathAnimationNamesList = [
-    'Walk', 'Walk (Sand)', 'Walk (Snow)', 'Walk (Water)',
-    'Jump', 'Jump (Sand)', 'Jump (Snow)', 'Launch Star (Right)',
-    'Ladder', 'Ladder (Left)', 'Ladder (Right)', 'Fall',
-    'Swim', 'Run', 'Pipe', 'Door',
-    'Land', 'Enter Cave (Up)', 'Launch Star (Left)', 'Invisible']
-PathAnimationNotesList = [
-    None, None, None, None,
-    None, None, None, None,
-    None, None, None, None,
-    None, None, None, None,
-    None, None, 'Added in Newer 1.01', None]
-
-PATH_NODE_STATE_MOVEMENT = 0
-PATH_NODE_STATE_LEVEL = 1
-PATH_NODE_STATE_EXIT = 2
-PATH_NODE_STATE_TRANSITION = 3
-
-FIRST_PATH_NODE_STATE = PATH_NODE_STATE_MOVEMENT
-LAST_PATH_NODE_STATE = PATH_NODE_STATE_TRANSITION
+from .nodeeditor import *
 
 class KPEditorNode(KPEditorItem):
     SNAP_TO = (12,12)
 
 
-    class ToggleButton(QtWidgets.QPushButton):
-        stateToggled = QtCore.pyqtSignal(int)
-
-
-        def __init__(self, initialState):
-            QtWidgets.QPushButton.__init__(self)
-
-            self.setIconSize(QtCore.QSize(24, 24))
-            self.setFixedSize(24, 24)
-
-            self.iconList = [KP.icon('Through'), KP.icon('Level'), KP.icon('Exit'), KP.icon('WorldChange')]
-
-            self.state = initialState
-
-            if not hasattr(KPEditorNode.ToggleButton, 'PALETTE'):
-                KPEditorNode.ToggleButton.PALETTE = QtGui.QPalette(Qt.transparent)
-
-            self.setPalette(self.PALETTE)
-
-            self.released.connect(self.toggle)
-
-
-        def toggle(self):
-            self.state += 1
-            if self.state > LAST_PATH_NODE_STATE:
-                self.state = FIRST_PATH_NODE_STATE
-
-            self.stateToggled.emit(self.state)
-
-
-        def paintEvent(self, event):
-            painter = QtGui.QPainter(self)
-
-            if self.isDown():
-                self.iconList[self.state].paint(painter, self.contentsRect(), Qt.AlignCenter, QtGui.QIcon.Disabled)
-            else:
-                self.iconList[self.state].paint(painter, self.contentsRect())
-
-            painter.end()
-
-
-    class HiddenProxy(QtWidgets.QGraphicsProxyWidget):
-        def __init__(self, widget):
-            QtWidgets.QGraphicsProxyWidget.__init__(self, None)
-            self.setWidget(widget)
-            self.setZValue(999999)
-            self.hide()
-
-
-    class LevelSlotSpinner(QtWidgets.QSpinBox):
-        def __init__(self):
-            QtWidgets.QSpinBox.__init__(self)
-
-            self.setRange(1, 99)
-
-            palette = self.palette()
-            palette.setColor(QtGui.QPalette.ButtonText, Qt.black)
-            palette.setColor(QtGui.QPalette.Window, Qt.transparent)
-
-            self.setPalette(palette)
-
-
-    class TransitionBox(QtWidgets.QComboBox):
-        def __init__(self):
-            QtWidgets.QComboBox.__init__(self)
-
-            self.addItems(['Fade Out', 'Circle Wipe', 'Bowser Wipe', 'Goo Wipe Down',
-                           'Mario Wipe', 'Circle Wipe Slow'])
-
-            palette = self.palette()
-            palette.setColor(QtGui.QPalette.ButtonText, Qt.black)
-            palette.setColor(QtGui.QPalette.Window, Qt.transparent)
-
-            self.setPalette(palette)
-
-
-    class SecretBox(QtWidgets.QCheckBox):
-        def __init__(self):
-            QtWidgets.QCheckBox.__init__(self)
-
-            palette = self.palette()
-            palette.setColor(QtGui.QPalette.ButtonText, Qt.black)
-            palette.setColor(QtGui.QPalette.Window, Qt.transparent)
-
-            self.setPalette(palette)
-
-
-    class mapArcEdit(QtWidgets.QLineEdit):
-        def __init__(self):
-            QtWidgets.QLineEdit.__init__(self)
-
-            self.setText('/Maps/*.kpbin')
-
-            palette = self.palette()
-            palette.setColor(QtGui.QPalette.ButtonText, Qt.black)
-            palette.setColor(QtGui.QPalette.Window, Qt.transparent)
-
-            self.setPalette(palette)
-
-
     def __init__(self, node):
         KPEditorItem.__init__(self)
+        self.setFlag(self.ItemIsSelectable, True)
 
         node.qtItem = self
         self._nodeRef = weakref.ref(node)
@@ -160,184 +36,16 @@ class KPEditorNode(KPEditorItem):
         else:
             initialState = PATH_NODE_STATE_MOVEMENT
 
-        self.button = self.ToggleButton(initialState)
-        self.buttonProxy = self.HiddenProxy(self.button)
-        self.button.stateToggled.connect(self.stateChange)
-
-
-        self.world = self.LevelSlotSpinner()
-        self.worldProxy = self.HiddenProxy(self.world)
-        self.world.valueChanged.connect(self.worldChange)
-
-        self.stage = self.LevelSlotSpinner()
-        self.stageProxy = self.HiddenProxy(self.stage)
-        self.stage.valueChanged.connect(self.stageChange)
-
-        self.secret = self.SecretBox()
-        self.secretProxy = self.HiddenProxy(self.secret)
-        self.secret.stateChanged.connect(self.secretChange)
-
-        if node.level is not None:
-            self.world.setValue(node.level[0])
-            self.stage.setValue(node.level[1])
-
-        if node.hasSecret is not None:
-            self.secret.setChecked(node.hasSecret)
-
-
-        self.foreignID = self.LevelSlotSpinner()
-        self.foreignID.setRange(1,255)
-        self.foreignIDProxy = self.HiddenProxy(self.foreignID)
-        self.foreignID.valueChanged.connect(self.foreignIDChange)
-
-        self.mapChange = self.mapArcEdit()
-        self.mapChangeProxy = self.HiddenProxy(self.mapChange)
-        self.mapChange.textEdited.connect(self.mapChangeChange)
-
-        self.transition = self.TransitionBox()
-        self.transitionProxy = self.HiddenProxy(self.transition)
-        self.transition.currentIndexChanged.connect(self.transitionChange)
-
-        self.worldDefID = self.LevelSlotSpinner()
-        self.worldDefID.setRange(0,255)
-        self.worldDefIDProxy = self.HiddenProxy(self.worldDefID)
-        self.worldDefID.valueChanged.connect(self.worldDefIDChange)
-
-        if node.foreignID is not None:
-            self.foreignID.setValue(node.foreignID)
-
-        if node.mapChange is not None:
-            self.mapChange.setText(node.mapChange)
-
-        if node.worldDefID is not None:
-            self.worldDefID.setValue(node.worldDefID)
-
-        # Koopatlas previously allowed for a value of 6, named "Glitchgasm"
-        # However this type doesn't exist
-        if node.transition > 5:
-            node.transition = 0
-
-        self.transition.setCurrentIndex(node.transition)
-
-
         self._updatePosition()
         self._updateBoundingRect(initialState)
 
 
     def itemChange(self, change, value):
-        if change == QtWidgets.QGraphicsItem.ItemSceneHasChanged and self.scene() is not None:
-            self.scene().addItem(self.buttonProxy)
-            self.scene().addItem(self.worldProxy)
-            self.scene().addItem(self.stageProxy)
-            self.scene().addItem(self.secretProxy)
-            self.scene().addItem(self.foreignIDProxy)
-            self.scene().addItem(self.mapChangeProxy)
-            self.scene().addItem(self.transitionProxy)
-            self.scene().addItem(self.worldDefIDProxy)
+        if change == QtWidgets.QGraphicsItem.ItemSelectedHasChanged:
+            KP.mainWindow.nodeEditorDock.setVisible(value)
+            KP.mainWindow.nodeEditor.setNode(self._nodeRef())
 
         return KPEditorItem.itemChange(self, change, value)
-
-
-    def showProxyAt(self, proxy, x, y):
-        proxy.setPos(self.scenePos().x() + x, self.scenePos().y() + y)
-        proxy.show()
-
-
-    def stateChange(self, state):
-
-        node = self._nodeRef()
-
-        node.transition = 0
-        node.mapChange = None
-        node.mapID = None
-        node.foreignID = None
-        node.level = None
-        node.worldDefID = None
-
-        if state == PATH_NODE_STATE_LEVEL:
-            node.level = [1, 1]
-            self.world.setValue(node.level[0])
-            self.stage.setValue(node.level[1])
-
-        elif state == PATH_NODE_STATE_EXIT:
-            node.transition = 0
-            node.mapChange = '/Maps/*.kpbin'
-            node.foreignID = 1
-
-            usedIDs = []
-            for nodesPicker in KP.map.pathLayer.nodes:
-                usedIDs.append(nodesPicker.mapID)
-
-            i = 1
-            while i in usedIDs:
-                i += 1
-
-            node.mapID = i
-
-            self.foreignID.setValue(1)
-            self.mapChange.setText('/Maps/*.kpbin')
-            self.transition.setCurrentIndex(0)
-
-        elif state == PATH_NODE_STATE_TRANSITION:
-            node.worldDefID = 1
-
-
-        self._updateBoundingRect(state)
-        self.update()
-        KP.mainWindow.pathNodeList.update()
-
-
-    def worldChange(self, world):
-
-        node = self._nodeRef()
-        node.level[0] = world
-
-        KP.mainWindow.pathNodeList.update()
-
-
-    def stageChange(self, stage):
-
-        node = self._nodeRef()
-        node.level[1] = stage
-
-        KP.mainWindow.pathNodeList.update()
-
-
-    def secretChange(self, secret):
-
-        node = self._nodeRef()
-        node.hasSecret = secret
-
-        KP.mainWindow.pathNodeList.update()
-
-
-    def foreignIDChange(self, ID):
-
-        node = self._nodeRef()
-        node.foreignID = ID
-
-        KP.mainWindow.pathNodeList.update()
-
-
-    def worldDefIDChange(self, ID):
-        node = self._nodeRef()
-        node.worldDefID = ID
-
-
-    def transitionChange(self, index):
-
-        node = self._nodeRef()
-        node.transition = index
-
-        KP.mainWindow.pathNodeList.update()
-
-
-    def mapChangeChange(self, mapname):
-
-        node = self._nodeRef()
-        node.mapChange = mapname
-
-        KP.mainWindow.pathNodeList.update()
 
 
     def _updatePosition(self):
@@ -375,7 +83,6 @@ class KPEditorNode(KPEditorItem):
 
 
     def paint(self, painter, option, widget):
-
         painter.setRenderHint(QtGui.QPainter.Antialiasing)
         node = self._nodeRef()
 
@@ -440,45 +147,6 @@ class KPEditorNode(KPEditorItem):
             painter.setBrush(QtGui.QColor(0,0,0,0))
             painter.drawEllipse(selectionRect)
 
-            # WHAT THE FUCK SINCE WHEN DO YOU SHOW/HIDE WIDGETS IN A PAINT EVENT
-            # oh well, I don't feel like refactoring this
-            self.showProxyAt(self.buttonProxy, 12, -24)
-
-            if node.level:
-                self.showProxyAt(self.worldProxy, -42, 24)
-                self.showProxyAt(self.stageProxy, 6, 24)
-                self.showProxyAt(self.secretProxy, -60, 26)
-
-            else:
-                self.worldProxy.hide()
-                self.stageProxy.hide()
-                self.secretProxy.hide()
-
-            if node.mapChange is not None:
-                self.showProxyAt(self.foreignIDProxy, 60, 24)
-                self.showProxyAt(self.transitionProxy, -102, 24)
-                self.showProxyAt(self.mapChangeProxy, -100, 60)
-
-            else:
-                self.foreignIDProxy.hide()
-                self.transitionProxy.hide()
-                self.mapChangeProxy.hide()
-
-            if node.worldDefID is not None:
-                self.showProxyAt(self.worldDefIDProxy, 60, 24)
-            else:
-                self.worldDefIDProxy.hide()
-
-        else:
-            self.buttonProxy.hide()
-            self.worldProxy.hide()
-            self.stageProxy.hide()
-            self.secretProxy.hide()
-            self.foreignIDProxy.hide()
-            self.transitionProxy.hide()
-            self.mapChangeProxy.hide()
-            self.worldDefIDProxy.hide()
-
 
     def remove(self, withItem=False):
         node = self._nodeRef()
@@ -541,125 +209,10 @@ class KPEditorNode(KPEditorItem):
                 exit.qtItem.remove(True)
 
         if withItem:
-            self.scene().removeItem(self.buttonProxy)
-            self.scene().removeItem(self.worldProxy)
-            self.scene().removeItem(self.stageProxy)
-            self.scene().removeItem(self.secretProxy)
-            self.scene().removeItem(self.foreignIDProxy)
-            self.scene().removeItem(self.transitionProxy)
-            self.scene().removeItem(self.mapChangeProxy)
-            self.scene().removeItem(self.worldDefIDProxy)
             self.scene().removeItem(self)
 
 
 class KPEditorPath(QtWidgets.QGraphicsLineItem):
-
-
-    class PathOptionsMenuButton(QtWidgets.QPushButton):
-
-
-        class PathOptionsWidget(QtWidgets.QWidget):
-            def __init__(self, pathRef):
-                QtWidgets.QWidget.__init__(self)
-
-                self._pathRef = pathRef
-
-                TopLayout = QtWidgets.QHBoxLayout()
-                Layout = QtWidgets.QGridLayout()
-
-                # Make an exclusive button group for our animations.
-                self.ExclusiveButtons = QtWidgets.QButtonGroup()
-
-                i = 0
-                j = 1
-                id = 0
-                for anim, name, note in zip(PathAnimationList, PathAnimationNamesList, PathAnimationNotesList):
-                    newButton = QtWidgets.QPushButton(QtGui.QIcon("Resources/Anm/" + anim), "")
-                    newButton.setCheckable(True)
-                    newButton.setIconSize(QtCore.QSize(38, 38))
-                    tooltip = name
-                    if note:
-                        tooltip += '\n\nNote: ' + note
-                    newButton.setToolTip(tooltip)
-                    self.ExclusiveButtons.addButton(newButton, id)
-
-                    Layout.addWidget(newButton, j, i)
-
-                    if id == 0:
-                        newButton.setChecked(True)
-
-                    id += 1
-                    i += 1
-                    if i == 4:
-                        i = 0
-                        j += 1
-
-
-
-                # Movement Speed Spin Box
-                self.moveSpeedSpinner = QtWidgets.QDoubleSpinBox()
-                self.moveSpeedSpinner.setMinimum(0.0)
-                self.moveSpeedSpinner.setMaximum(256.0)
-                self.moveSpeedSpinner.setDecimals(2)
-                self.moveSpeedSpinner.setSingleStep(0.05)
-                self.moveSpeedSpinner.setValue(1.0)
-
-                TopLayout.addWidget(QtWidgets.QLabel("Speed:"))
-                TopLayout.addWidget(self.moveSpeedSpinner)
-
-
-                # Connections
-
-                if QtCompatVersion > 0x50000:
-                    self.ExclusiveButtons.idReleased.connect(self.updatePathAnim)
-                else:
-                    self.ExclusiveButtons.buttonReleased[int].connect(self.updatePathAnim)
-
-                self.moveSpeedSpinner.valueChanged.connect(self.updateMoveSpeed)
-
-                # Layout
-                Layout.addLayout(TopLayout, 0, 0, 1, 4)
-                self.setLayout(Layout)
-
-
-            def updateMoveSpeed(self, speed):
-                path = self._pathRef()
-
-                path.movementSpeed = speed
-                path.qtItem.update()
-
-
-            def updatePathAnim(self, buttonID):
-                path = self._pathRef()
-
-                path.animation = buttonID
-                path.qtItem.update()
-
-
-        def __init__(self, pathRef):
-            QtWidgets.QPushButton.__init__(self)
-
-            self.setText("Options")
-
-            self.menu = QtWidgets.QMenu(self)
-            layout = QtWidgets.QVBoxLayout()
-            self.bgroupWidget = self.PathOptionsWidget(pathRef)
-            layout.addWidget(self.bgroupWidget)
-
-            self.menu.setLayout(layout)
-
-            # dropShadow = QtWidgets.QGraphicsDropShadowEffect()
-            # self.menu.setGraphicsEffect(dropShadow)
-            self.setMenu(self.menu)
-
-
-    class HiddenProxy(QtWidgets.QGraphicsProxyWidget):
-        def __init__(self, widget):
-            QtWidgets.QGraphicsProxyWidget.__init__(self, None)
-            self.setWidget(widget)
-            self.setZValue(999999)
-            self.hide()
-
 
     def __init__(self, path):
         QtWidgets.QGraphicsLineItem.__init__(self)
@@ -688,12 +241,6 @@ class KPEditorPath(QtWidgets.QGraphicsLineItem):
 
         if not hasattr(KPEditorPath, 'SELECTION_PEN'):
             KPEditorPath.SELECTION_PEN = QtGui.QPen(Qt.blue, 1, Qt.DotLine)
-
-        self.options = self.PathOptionsMenuButton(self._pathRef)
-        self.optionsProxy = self.HiddenProxy(self.options)
-
-        self.options.bgroupWidget.ExclusiveButtons.button(path.animation).setChecked(True)
-        self.options.bgroupWidget.moveSpeedSpinner.setValue(path.movementSpeed)
 
         self.updatePosition()
 
@@ -742,8 +289,9 @@ class KPEditorPath(QtWidgets.QGraphicsLineItem):
 
 
     def itemChange(self, change, value):
-        if change == QtWidgets.QGraphicsItem.ItemSceneHasChanged and self.scene() is not None:
-            self.scene().addItem(self.optionsProxy)
+        if change == QtWidgets.QGraphicsItem.ItemSelectedHasChanged:
+            KP.mainWindow.pathEditorDock.setVisible(value)
+            KP.mainWindow.pathEditor.setPath(self._pathRef())
 
         return QtWidgets.QGraphicsLineItem.itemChange(self, change, value)
 
@@ -767,12 +315,6 @@ class KPEditorPath(QtWidgets.QGraphicsLineItem):
             painter.setBrush(QtGui.QColor(0,0,0,0))
             painter.drawPath(self.shape())
 
-            self.optionsProxy.setPos(self.scenePos().x() - 54, self.scenePos().y() + 24)
-            self.optionsProxy.show()
-
-        else:
-            self.optionsProxy.hide()
-
 
     def remove(self, withItem=False):
         if hasattr(self, 'hasBeenRemovedAlready'):
@@ -795,8 +337,4 @@ class KPEditorPath(QtWidgets.QGraphicsLineItem):
                 pass
 
         if withItem:
-            self.scene().removeItem(self.optionsProxy)
             self.scene().removeItem(self)
-
-
-

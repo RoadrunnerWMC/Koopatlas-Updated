@@ -7,6 +7,9 @@ import os, copy
 import os.path
 import sys
 
+from editorui.nodeeditor import *
+from editorui.patheditor import *
+
 if sys.version_info[0] >= 3:
     unicode = str
 
@@ -1268,6 +1271,31 @@ class KPMainWindow(QtWidgets.QMainWindow):
         self.addDockWidget(Qt.LeftDockWidgetArea, self.doodadSelectorDock)
         self.addDockWidget(Qt.BottomDockWidgetArea, self.anmOptsDock)
 
+        # Create editor docks
+        self.nodeEditor = NodeEditorWidget()
+
+        self.nodeEditorDock = QtWidgets.QDockWidget('Node Editor')
+        self.nodeEditorDock.setWidget(self.nodeEditor)
+        self.nodeEditorDock.setObjectName('NodeEditor')
+        self.nodeEditorDock.setAllowedAreas(Qt.NoDockWidgetArea)
+        self.nodeEditorDock.setFeatures(self.anmOptsDock.DockWidgetMovable | self.anmOptsDock.DockWidgetFloatable)
+        self.nodeEditorDock.setVisible(False)
+
+        self.nodeEditorDock.setFloating(True)
+        self.nodeEditorDock.move(100, 100)
+
+        self.pathEditor = PathEditorWidget()
+
+        self.pathEditorDock = QtWidgets.QDockWidget('Path Editor')
+        self.pathEditorDock.setWidget(self.pathEditor)
+        self.pathEditorDock.setObjectName('PathEditor')
+        self.pathEditorDock.setAllowedAreas(Qt.NoDockWidgetArea)
+        self.pathEditorDock.setFeatures(self.anmOptsDock.DockWidgetMovable | self.anmOptsDock.DockWidgetFloatable)
+        self.pathEditorDock.setVisible(False)
+
+        self.pathEditorDock.setFloating(True)
+        self.pathEditorDock.move(100, 100)
+
     def refreshMapState(self):
         self.layerList.updateModel()
         self.doodadSelector.updateModel()
@@ -1309,6 +1337,9 @@ class KPMainWindow(QtWidgets.QMainWindow):
 
     def closeEvent(self, event):
         settings = KP.app.settings
+
+        self.nodeEditorDock.setVisible(False)
+        self.pathEditorDock.setVisible(False)
 
         settings.setValue('MainWindowState', self.saveState(0))
         settings.setValue('MainWindowGeometry', self.saveGeometry())
